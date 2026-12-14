@@ -1,0 +1,7 @@
+.venv/
+myenv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+bus_reservation.db
+.env
