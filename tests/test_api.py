@@ -37,7 +37,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Generator[TestClient, None, None]
     Base.metadata.drop_all(bind=test_engine)
 
 
-def test_bus_and_trip_crud_and_bus_delete_constraint(client: TestClient) -> None:
+def test_bus_crud(client: TestClient) -> None:
     bus_response = client.post(
         "/buses",
         json={
@@ -61,59 +61,9 @@ def test_bus_and_trip_crud_and_bus_delete_constraint(client: TestClient) -> None
         },
     ).json()["capacity"] == 36
 
-    trip_response = client.post(
-        "/trips",
-        json={
-            "bus_id": bus["id"],
-            "origin": "Chennai",
-            "destination": "Bengaluru",
-            "departure_time": "2026-12-15T08:00:00",
-            "arrival_time": "2026-12-15T14:00:00",
-            "fare": "25.50",
-        },
-    )
-    assert trip_response.status_code == 201
-    trip_id = trip_response.json()["id"]
-
-    assert client.get(f"/trips/{trip_id}").status_code == 200
-    assert client.delete(f"/buses/{bus['id']}").status_code == 409
-    assert client.delete(f"/trips/{trip_id}").status_code == 204
     assert client.delete(f"/buses/{bus['id']}").status_code == 204
 
 
-@pytest.mark.parametrize(
-    ("origin", "destination", "departure_time", "arrival_time"),
-    [
-        ("Chennai", "Chennai", "2026-12-15T08:00:00", "2026-12-15T14:00:00"),
-        ("Chennai", "Bengaluru", "2026-12-15T14:00:00", "2026-12-15T08:00:00"),
-        ("Chennai", "Bengaluru", "2026-12-15T08:00:00+05:30", "2026-12-15T14:00:00"),
-    ],
-)
-def test_trip_rejects_invalid_route_or_times(
-    client: TestClient,
-    origin: str,
-    destination: str,
-    departure_time: str,
-    arrival_time: str,
-) -> None:
-    bus_response = client.post(
-        "/buses",
-        json={
-            "bus_number": "BUS-102",
-            "operator": "City Transit",
-            "bus_type": "AC",
-            "capacity": 40,
-        },
-    )
-    response = client.post(
-        "/trips",
-        json={
-            "bus_id": bus_response.json()["id"],
-            "origin": origin,
-            "destination": destination,
-            "departure_time": departure_time,
-            "arrival_time": arrival_time,
-            "fare": "25.50",
-        },
-    )
-    assert response.status_code == 422
+def test_trip_routes_are_not_exposed_on_add_bus_branch(client: TestClient) -> None:
+    assert client.get("/trips").status_code == 404
+    assert client.post("/trips", json={}).status_code == 404
