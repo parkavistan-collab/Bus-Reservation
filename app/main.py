@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from fastapi import FastAPI
 
 from app.database import Base, engine
-from app.routers import buses
+from app.routers import buses, trips
 
 
 @asynccontextmanager
@@ -15,6 +15,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Bus Reservation API", version="1.0.0", lifespan=lifespan)
 app.include_router(buses.router)
+app.include_router(trips.router)
 
 
 @app.get("/health", tags=["health"])
